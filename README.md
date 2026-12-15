@@ -1,7 +1,7 @@
 # wger-rs
 
-[![CI](https://github.com/heavenly-tech/wger-rs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/heavenly-tech/wger-rs/actions/workflows/ci.yml)
-[![Contract](https://github.com/heavenly-tech/wger-rs/actions/workflows/contract.yml/badge.svg?branch=main)](https://github.com/heavenly-tech/wger-rs/actions/workflows/contract.yml)
+[![CI](https://ci.heavenly.cl/api/badges/celestial-fix/wger-rs/status.svg?branch=main)](https://ci.heavenly.cl/repos/celestial-fix/wger-rs)
+[![CodeQL](https://github.com/celestial-fix/wger-rs/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/celestial-fix/wger-rs/actions/workflows/codeql.yml)
 
 `wger-rs` is an independently implemented Rust API server that aims to be
 compatible with the REST and PowerSync contracts used by wger 2.7. It reads
@@ -167,12 +167,17 @@ harness/runtime/run-all.sh --down
 Never point the harness at a live database. Do not add real user data, API
 responses, credentials, keys, tokens, or production configuration to tests.
 
-GitHub Actions runs formatting checks, Rust tests, a container build, and the
-disposable contract harness. Dependabot updates Rust and Actions dependencies.
-CodeQL and dependency review activate when the repository is public; private
-repositories need an eligible GitHub Advanced Security plan for those scans.
-Tagged `vX.Y.Z` releases publish an amd64 image to GHCR and create a GitHub
-Release after validation passes.
+Woodpecker CI ([ci.heavenly.cl](https://ci.heavenly.cl)) runs formatting checks,
+Rust tests (toolchain **1.100.1**), a container image build (Kaniko), and the
+disposable contract harness. Workflows do not pin host/platform labels, so
+either agent (omarchibald or the Mac mini) can run them. The contract workflow
+needs Trusted Volumes and Trusted Network on the Woodpecker repo (docker.sock +
+host networking for the harness). Dependabot updates Rust and Actions
+dependencies and is not a CI runner workflow. CodeQL and dependency review stay
+on GitHub Actions (GitHub code scanning / dependency graph). Tagged `vX.Y.Z`
+releases still validate and publish an amd64 image to GHCR plus a GitHub
+Release via Actions, because GHCR login and `gh release create` need
+`GITHUB_TOKEN`.
 
 ## Relationship and licensing
 

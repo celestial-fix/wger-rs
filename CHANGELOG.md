@@ -4,6 +4,7 @@ Notable changes are documented here for each release.
 
 ## Unreleased
 
-- GitHub Actions CI, contract checks, dependency automation, and release publishing are being introduced.
+- CI and contract checks run on Woodpecker (ci.heavenly.cl) with Rust 1.100.1;
+  CodeQL, dependency review, and tag release publish remain on GitHub Actions.
 
 No formal releases have been tagged yet.

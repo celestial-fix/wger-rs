@@ -1,0 +1,79 @@
+# Disposable Django/Rust API compatibility harness.
+# Uses the agent host Docker engine (compose + docker cp) and host networking so
+# the harness can reach 127.0.0.1 published ports the same way the former
+# self-hosted Actions runners did. Requires Trusted Volumes + Trusted Network
+# on the Woodpecker repo (enable when activating celestial-office/wger-rs).
+# No secrets. Either agent (omarchibald or Mac mini) can run this.
+when:
+  - event: pull_request
+  - event: push
+    branch: main
+  - event: manual
+
+concurrency:
+  limit: 1
+  group: wger-rs-contract
+
+steps:
+  - name: api-contract
+    # Bookworm: rustc + apt docker CLI + python/uv in one step image.
+    image: rust:1.100.1-bookworm
+    pull: false
+    network_mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      RUSTC_WRAPPER: ""
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_INCREMENTAL: "0"
+    commands:
+      - |
+        set -eu
+        rustc --version | grep -q '^rustc 1.100.1'
+
+        apt-get update -qq
+        apt-get install -y -qq --no-install-recommends \
+          ca-certificates curl gnupg python3 >/dev/null
+        install -m 0755 -d /etc/apt/keyrings
+        curl -fsSL https://download.docker.com/linux/debian/gpg \
+          -o /etc/apt/keyrings/docker.asc
+        chmod a+r /etc/apt/keyrings/docker.asc
+        . /etc/os-release
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian ${VERSION_CODENAME} stable" \
+          > /etc/apt/sources.list.d/docker.list
+        apt-get update -qq
+        apt-get install -y -qq --no-install-recommends \
+          docker-ce-cli docker-compose-plugin >/dev/null
+        docker version
+        docker compose version
+
+        eval "$(python3 - <<'PY'
+        import socket
+        for name in ("HARNESS_PG_PORT", "HARNESS_DJANGO_PORT", "HARNESS_RUST_PORT"):
+            s = socket.socket()
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+            s.close()
+            print(f'export {name}={port}')
+        PY
+        )"
+
+        export HARNESS_NAME="wger-rs-ci-${CI_PIPELINE_NUMBER}-${CI_PIPELINE_RERUNS:-0}"
+        export WGER_RS_BIN="${CI_WORKSPACE}/target/release/wger-rs"
+
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+        export PATH="${HOME}/.local/bin:${PATH}"
+        uv python install 3.12
+        uv venv --python 3.12 .venv-contract
+        # shellcheck disable=SC1091
+        . .venv-contract/bin/activate
+        uv pip install -r requirements-test.txt
+
+        cargo build --locked --release
+
+        cleanup() {
+          harness/runtime/run-all.sh --down || true
+        }
+        trap cleanup EXIT
+
+        harness/runtime/run-all.sh

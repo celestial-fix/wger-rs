@@ -18,9 +18,12 @@ jobs:
   analyze:
     # GitHub-hosted CodeQL scanning for private repositories requires GHAS.
     # The workflow activates automatically once this repository is public.
+    # Kept on GitHub Actions: CodeQL init/analyze upload SARIF to GitHub's
+    # code scanning API (security-events). That forge integration has no
+    # Woodpecker equivalent without GitHub credentials in build/test/lint.
     if: github.event.repository.private == false
     name: Analyze Rust
-    runs-on: [self-hosted, Linux, X64, omarchibald, rust-builder-x64]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: github/codeql-action/init@v4

@@ -29,5 +29,7 @@ jobs:
       - uses: github/codeql-action/init@v4
         with:
           languages: rust
-          build-mode: autobuild
+          # Rust extractor no longer supports autobuild; "none" analyzes sources
+          # without a separate build step.
+          build-mode: none
       - uses: github/codeql-action/analyze@v4

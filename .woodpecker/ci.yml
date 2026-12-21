@@ -29,8 +29,7 @@ steps:
         cargo test --locked --all-targets
 
   - name: container-image
-    # Kaniko needs no Docker socket, privileged mode, or secrets.
-    # debug tag ships a shell so we can run the build as a command step.
+    # https://github.com/woodpecker-ci/woodpecker/issues/3982
     image: gcr.io/kaniko-project/executor:v1.23.2-debug
     pull: false
     depends_on: [rust-checks]
@@ -38,10 +37,9 @@ steps:
       - |
         set -eu
         /kaniko/executor \
-          --context="dir://${CI_WORKSPACE}" \
-          --dockerfile="${CI_WORKSPACE}/Dockerfile" \
+          --context="dir://$${CI_WORKSPACE}" \
+          --dockerfile="$${CI_WORKSPACE}/Dockerfile" \
           --custom-platform=linux/amd64 \
           --no-push \
           --tarPath=/tmp/wger-rs-ci.tar
-        # Confirm the archive was produced (amd64 musl image).
         tar -tf /tmp/wger-rs-ci.tar >/dev/null

@@ -16,12 +16,13 @@ concurrency:
 
 steps:
   - name: api-contract
-    # Bookworm: rustc + apt docker CLI + python/uv in one step image.
     image: rust:1.100.1-bookworm
     pull: false
-    network_mode: host
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    backend_options:
+      docker:
+        network_mode: host
     environment:
       RUSTC_WRAPPER: ""
       RUSTUP_TOOLCHAIN: "1.100.1"
@@ -39,7 +40,7 @@ steps:
           -o /etc/apt/keyrings/docker.asc
         chmod a+r /etc/apt/keyrings/docker.asc
         . /etc/os-release
-        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian ${VERSION_CODENAME} stable" \
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $${VERSION_CODENAME} stable" \
           > /etc/apt/sources.list.d/docker.list
         apt-get update -qq
         apt-get install -y -qq --no-install-recommends \
@@ -58,14 +59,13 @@ steps:
         PY
         )"
 
-        export HARNESS_NAME="wger-rs-ci-${CI_PIPELINE_NUMBER}-${CI_PIPELINE_RERUNS:-0}"
-        export WGER_RS_BIN="${CI_WORKSPACE}/target/release/wger-rs"
+        export HARNESS_NAME="wger-rs-ci-$${CI_PIPELINE_NUMBER}-$${CI_PIPELINE_RERUNS:-0}"
+        export WGER_RS_BIN="$${CI_WORKSPACE}/target/release/wger-rs"
 
         curl -LsSf https://astral.sh/uv/install.sh | sh
-        export PATH="${HOME}/.local/bin:${PATH}"
+        export PATH="$${HOME}/.local/bin:$${PATH}"
         uv python install 3.12
         uv venv --python 3.12 .venv-contract
-        # shellcheck disable=SC1091
         . .venv-contract/bin/activate
         uv pip install -r requirements-test.txt
 

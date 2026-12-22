@@ -54,7 +54,7 @@ install -m 0644 "$REPO/harness/seed.py" "$STATE/seed_orig.py"
 docker cp "$STATE/seed_runner.py" "${DJANGO_CONTAINER}:/tmp/seed_runner.py"
 docker cp "$STATE/seed_orig.py" "${DJANGO_CONTAINER}:/tmp/seed_orig.py"
 "${COMPOSE[@]}" start django
-for _ in $(seq 1 90); do
+for _ in $(seq 1 180); do
   if curl -sf -o /dev/null "http://127.0.0.1:${HARNESS_DJANGO_PORT}/api/v2/version/"; then break; fi
   sleep 3
   "$DIR/ram-guard.sh" || exit 9

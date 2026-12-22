@@ -1,0 +1,45 @@
+# Formatting, unit tests, and container image build.
+# No host/platform labels so either agent (omarchibald amd64 or Mac mini arm64)
+# can claim the workflow. No secrets.
+when:
+  - event: pull_request
+  - event: push
+    branch: main
+  - event: manual
+
+concurrency:
+  limit: 1
+  group: wger-rs-ci
+
+steps:
+  - name: rust-checks
+    image: rust:1.100.1-alpine3.24
+    pull: false
+    environment:
+      RUSTC_WRAPPER: ""
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_INCREMENTAL: "0"
+    commands:
+      - |
+        set -eu
+        apk add --no-cache musl-dev >/dev/null
+        rustup component add rustfmt
+        rustc --version | grep -q '^rustc 1.100.1'
+        cargo fmt --all --check
+        cargo test --locked --all-targets
+
+  - name: container-image
+    # https://github.com/woodpecker-ci/woodpecker/issues/3982
+    image: gcr.io/kaniko-project/executor:v1.23.2-debug
+    pull: false
+    depends_on: [rust-checks]
+    commands:
+      - |
+        set -eu
+        /kaniko/executor \
+          --context="dir://$${CI_WORKSPACE}" \
+          --dockerfile="$${CI_WORKSPACE}/Dockerfile" \
+          --custom-platform=linux/amd64 \
+          --no-push \
+          --tarPath=/tmp/wger-rs-ci.tar
+        tar -tf /tmp/wger-rs-ci.tar >/dev/null

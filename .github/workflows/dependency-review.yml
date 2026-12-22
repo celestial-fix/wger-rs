@@ -11,9 +11,12 @@ jobs:
   dependency-review:
     # Dependency Review is enabled when the repository is public; private
     # repositories need an eligible GitHub Advanced Security plan.
+    # Kept on GitHub Actions: actions/dependency-review-action uses GitHub's
+    # dependency graph / Advisory Database for the PR diff. That check is not
+    # reproducible on Woodpecker without GitHub API secrets in lint.
     if: github.event.repository.private == false
     name: Review dependency changes
-    runs-on: [self-hosted, Linux, X64, omarchibald, rust-builder-x64]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/dependency-review-action@v5

@@ -16,13 +16,12 @@ concurrency:
 
 steps:
   - name: api-contract
+    # https://github.com/woodpecker-ci/woodpecker/issues/4445
     image: rust:1.100.1-bookworm
     pull: false
+    network_mode: host
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    backend_options:
-      docker:
-        network_mode: host
     environment:
       RUSTC_WRAPPER: ""
       RUSTUP_TOOLCHAIN: "1.100.1"
@@ -66,8 +65,8 @@ steps:
         export PATH="$${HOME}/.local/bin:$${PATH}"
         uv python install 3.12
         uv venv --python 3.12 .venv-contract
-        . .venv-contract/bin/activate
-        uv pip install -r requirements-test.txt
+        uv pip install --python .venv-contract/bin/python -r requirements-test.txt
+        export PATH="$${CI_WORKSPACE}/.venv-contract/bin:$${PATH}"
 
         cargo build --locked --release
 
